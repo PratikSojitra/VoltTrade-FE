@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "VoltTrade | Premium AI Trading Terminal",
-  description: "Advanced multi-broker trading terminal for unified portfolio management.",
+  title: "VoltTrade | Paper trading bot",
+  description: "Pattern scanning and paper trading for Nifty 50, on your own PC.",
 };
 
 export default function RootLayout({

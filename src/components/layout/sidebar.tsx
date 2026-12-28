@@ -3,28 +3,17 @@
 import React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { 
-  LayoutDashboard, 
-  ListTree, 
-  Briefcase, 
-  BarChart3, 
-  History, 
-  Settings,
-  TrendingUp,
-  ChevronLeft,
-  ChevronRight,
-  LogOut,
-  UserCircle
-} from "lucide-react"
+import { BookOpen, Bot, ChevronLeft, ChevronRight, FlaskConical, LayoutDashboard, ListTree, ScanSearch, Settings, TrendingUp } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const navItems = [
   { name: "Dashboard", href: "/", icon: LayoutDashboard },
   { name: "Watchlist", href: "/watchlist", icon: ListTree },
-  { name: "Positions", href: "/positions", icon: Briefcase },
-  { name: "Orders", href: "/orders", icon: BarChart3 },
-  { name: "Portfolio", href: "/portfolio", icon: History },
-  { name: "Analytics", href: "/analytics", icon: TrendingUp },
+  { name: "Patterns", href: "/patterns", icon: ScanSearch },
+  { name: "Journal", href: "/journal", icon: BookOpen },
+  { name: "Paper bot", href: "/bot", icon: Bot },
+  { name: "Backtest", href: "/backtest", icon: FlaskConical },
+  { name: "Settings", href: "/settings", icon: Settings },
 ]
 
 export function Sidebar() {
@@ -52,6 +41,8 @@ export function Sidebar() {
             <Link
               key={item.name}
               href={item.href}
+              aria-label={item.name}
+              aria-current={isActive ? "page" : undefined}
               className={cn(
                 "flex items-center gap-3 px-3 py-3 rounded-lg transition-colors group",
                 isActive 
@@ -71,32 +62,9 @@ export function Sidebar() {
 
       {/* Footer */}
       <div className="p-4 border-t border-[#262626]">
-        <Link
-          href="/settings"
-          className={cn(
-            "flex items-center gap-3 px-3 py-3 rounded-lg transition-colors text-[#a3a3a3] hover:bg-[#171717] hover:text-white"
-          )}
-        >
-          <Settings className="w-5 h-5" />
-          {!collapsed && <span className="font-medium">Settings</span>}
-        </Link>
-        <Link
-          href="/profile"
-          className={cn(
-            "flex items-center gap-3 px-3 py-3 rounded-lg transition-colors group mt-1",
-            pathname === "/profile"
-              ? "bg-blue-600/10 text-blue-500" 
-              : "text-[#a3a3a3] hover:bg-[#171717] hover:text-white"
-          )}
-        >
-          <UserCircle className={cn(
-            "w-5 h-5 transition-colors",
-            pathname === "/profile" ? "text-blue-500" : "group-hover:text-white"
-          )} />
-          {!collapsed && <span className="font-medium">Profile</span>}
-        </Link>
         <button
           onClick={() => setCollapsed(!collapsed)}
+          aria-label={collapsed ? "Expand menu" : "Collapse menu"}
           className="flex items-center gap-3 w-full px-3 py-3 rounded-lg transition-colors text-[#a3a3a3] hover:bg-[#171717] hover:text-white"
         >
           {collapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}

@@ -1,0 +1,193 @@
+export interface Status {
+  broker: { configured: boolean; connected: boolean }
+  pricesThrough: string | null
+  stocks: number
+  progress: string | null
+  problem: string | null
+  warnings: string[]
+  lastBackup: string | null
+  training: { patterns: number; finished: number; decisions: number }
+}
+
+export type ProviderKind = "ANTHROPIC" | "OPENAI_COMPATIBLE"
+export interface Provider {
+  id: number
+  name: string
+  kind: ProviderKind
+  baseUrl?: string
+  keyLast4?: string
+}
+export type TestResult =
+  | { ok: true; decision: { action: "TAKE" | "SKIP"; confidence: number; reason: string }; tokensIn: number; tokensOut: number }
+  | { ok: false; kind: string; message: string }
+
+export interface Metrics {
+  trades: number
+  winRate: number
+  avgR: number
+  margin: number
+  maxFallR: number
+}
+export type Brain = "RULES" | "TRAINED" | "AI"
+export interface Account {
+  id: number
+  name: string
+  brain: Brain
+  provider: string | null
+  model: string | null
+  startCash: number
+  riskPct: number
+  maxOpen: number
+  startDay: string
+  liveFrom: string
+  upTo: string
+  daysLeft: number
+  isActive: boolean
+  isRunning: boolean
+  note: string | null
+  callsUsed: number
+  maxCalls: number
+  value: number
+  returnPct: number
+  worstFallPct: number
+  holdReturnPct: number
+  openTrades: number
+  closed: Metrics
+  choices: { take: Metrics; skip: Metrics; errors: number; tokens: number }
+}
+export interface Trade {
+  caseId: string
+  symbol: string
+  pattern: string
+  entryDay: string
+  entry: number
+  stop: number
+  target: number
+  qty: number
+  exitDay: string | null
+  exit: number | null
+  reason: "STOP" | "TARGET" | "TIMEOUT" | null
+  last: number | null
+  pnl: number
+  r: number
+}
+export interface Decision {
+  caseId: string
+  day: string
+  symbol: string
+  pattern: string
+  action: "TAKE" | "SKIP" | "ERROR"
+  confidence: number | null
+  reason: string
+  outcome: string | null
+  resultR: number | null
+}
+export interface AccountDetail extends Account {
+  values: { day: string; value: number }[]
+  hold: { day: string; value: number }[]
+  trades: Trade[]
+  decisions: Decision[]
+  training: {
+    inUse: string | null
+    trainedOn: number
+    waiting: number
+    history: { day: string; modelId: string; promoted: boolean; inUse: Metrics; candidate: Metrics }[]
+  } | null
+}
+
+export interface Stock {
+  symbol: string
+  name: string
+  day: string
+  close: number
+  change: number
+  changePct: number
+  isWatched: boolean
+}
+export interface Candle {
+  day: string
+  open: number
+  high: number
+  low: number
+  close: number
+  volume: number
+}
+export type PatternStatus = "WAITING" | "ACTIVE" | "TARGET" | "STOP" | "TIMEOUT" | "NOT_ENTERED"
+export interface Pattern {
+  id: string
+  symbol: string
+  pattern: string
+  day: string
+  matchScore: number
+  level: number
+  stop: number
+  target: number
+  status: PatternStatus
+  endDay: string | null
+  r: number | null
+}
+export interface PatternShape extends Pattern {
+  startDay: string
+  points: { label: string; day: string; price: number }[]
+}
+
+export interface JournalTrade {
+  id: number
+  symbol: string
+  caseId: string | null
+  pattern: string | null
+  entryDay: string
+  qty: number
+  entry: number
+  stop: number
+  firstStop: number
+  target: number
+  planChanges: number
+  notes: string
+  exitDay: string | null
+  exit: number | null
+  reason: "STOP" | "TARGET" | "MANUAL" | null
+  last: number
+  pnl: number
+  r: number
+}
+export interface Journal {
+  trades: JournalTrade[]
+  stats: Metrics & { pnl: number }
+  comparison: { since: string; rows: (Metrics & { name: string; isYou: boolean })[] } | null
+}
+
+export interface BacktestSummary {
+  id: number
+  createdAt: string
+  options: { pattern: string | null; from: string; to: string; minScore: number; holdBars: number; costPct: number }
+  metrics: Metrics
+  totalR: number
+  randomAvgR: number
+  found: number
+  foundInShuffled: number
+  verdict: "TOO_FEW" | "NO_EDGE" | "PROMISING"
+}
+export interface Backtest extends BacktestSummary {
+  trades: {
+    symbol: string; pattern: string; day: string; entryDay: string; exitDay: string
+    entry: number; exit: number; matchScore: number; reason: "STOP" | "TARGET" | "TIMEOUT"; r: number
+  }[]
+}
+
+export interface Comparison {
+  patterns: number
+  all: Metrics
+  rows: { id: number; name: string; provider: string; model: string; take: Metrics; skip: Metrics }[]
+}
+export interface Review {
+  id: number
+  provider: string
+  model: string
+  trades: number
+  tokens: number
+  at: string
+  summary: string
+  findings: { finding: string; evidence: string }[]
+  suggestions: string[]
+}

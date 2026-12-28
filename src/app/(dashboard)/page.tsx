@@ -1,104 +1,92 @@
 "use client"
 
 import React from "react"
-import { StatCard } from "@/components/dashboard/stat-card"
-import { MarketChart } from "@/components/dashboard/market-chart"
-import { Wallet, TrendingUp, BarChart3, Clock } from "lucide-react"
-import { cn } from "@/lib/utils"
+import Link from "next/link"
+import useSWR from "swr"
+import { BrokerConnect } from "@/components/dashboard/broker-connect"
+import { Movers } from "@/components/dashboard/movers"
+import { cardClass, primaryButton } from "@/components/ui/form"
+import { PageHeader } from "@/components/ui/page-header"
+import { StateMessage } from "@/components/ui/state-message"
+import { messageOf } from "@/lib/api"
+import { formatDay, formatNumber, formatRupees, formatSigned, toneOf } from "@/lib/format"
+import type { Account, Provider, Status } from "@/lib/types"
 
-const mockChartData = [
-  { time: "2024-01-01", value: 21500 },
-  { time: "2024-01-02", value: 21650 },
-  { time: "2024-01-03", value: 21580 },
-  { time: "2024-01-04", value: 21740 },
-  { time: "2024-01-05", value: 21820 },
-  { time: "2024-01-06", value: 22100 },
-  { time: "2024-01-07", value: 22050 },
-  { time: "2024-01-08", value: 22250 },
-  { time: "2024-01-09", value: 22453 },
-]
-
-export default function Home() {
+function Stat({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
-    <div className="space-y-8 max-w-[1600px] mx-auto">
-      {/* Header Info */}
-      <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-bold text-white tracking-tight">Market Dashboard</h1>
-        <p className="text-[#a3a3a3] font-medium">Welcome back, John. Here&apos;s your portfolio summary.</p>
+    <div className={cardClass}>
+      <p className="text-[10px] font-bold text-[#737373] uppercase tracking-widest">{label}</p>
+      <p className="text-2xl font-bold text-white tracking-tight mt-1">{value}</p>
+      <p className="text-xs text-[#a3a3a3] mt-1">{detail}</p>
+    </div>
+  )
+}
+
+export default function DashboardPage() {
+  const status = useSWR<Status>("/status", { refreshInterval: 5000 })
+  const accounts = useSWR<Account[]>("/bot/accounts", { refreshInterval: 5000 })
+  const providers = useSWR<Provider[]>("/ai/providers")
+
+  if (status.error && !status.data)
+    return <StateMessage kind="error" title="Could not load the dashboard" detail={messageOf(status.error)} onRetry={() => status.mutate()} />
+  if (!status.data) return <StateMessage kind="loading" title="Loading" />
+  const { pricesThrough, stocks, training, warnings } = status.data
+
+  return (
+    <div className="space-y-6 max-w-[1200px] mx-auto">
+      <PageHeader title="Dashboard" subtitle="Finds chart patterns in Nifty 50 stocks and paper trades them. Fake money only." />
+
+      {warnings.map((warning) => (
+        <p key={warning} role="alert" className="text-sm text-amber-400 bg-amber-400/10 border border-amber-400/20 rounded-xl px-5 py-3">{warning}</p>
+      ))}
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Stat label="Prices through" value={pricesThrough ? formatDay(pricesThrough) : "None yet"} detail={`${stocks} stocks, daily candles`} />
+        <Stat label="Patterns to learn from" value={formatNumber(training.patterns)} detail={`${formatNumber(training.finished)} with a known result`} />
+        <Stat label="Decisions saved" value={formatNumber(training.decisions)} detail="By all bots, in one training file" />
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard 
-          title="Total Portfolio" 
-          value="₹12,45,680.00" 
-          change="+4.2%" 
-          isPositive={true} 
-          subtitle="Equities • F&O"
-          icon={<Wallet className="w-5 h-5" />}
-        />
-        <StatCard 
-          title="Daily P&L" 
-          value="₹18,245.50" 
-          change="+1.8%" 
-          isPositive={true} 
-          subtitle="Realized • Unrealized"
-          icon={<TrendingUp className="w-5 h-5" />}
-        />
-        <StatCard 
-          title="Margin Available" 
-          value="₹4,50,000.00" 
-          change="-2.1%" 
-          isPositive={false} 
-          subtitle="Total Limit"
-          icon={<BarChart3 className="w-5 h-5" />}
-        />
-        <StatCard 
-          title="Active Positions" 
-          value="14" 
-          change="+2" 
-          isPositive={true} 
-          subtitle="Intraday • CNC"
-          icon={<Clock className="w-5 h-5" />}
-        />
-      </div>
-
-      {/* Chart Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2">
-          <MarketChart data={mockChartData} />
-        </div>
-        
-        {/* Market Movers Placeholder */}
-        <div className="bg-[#171717] border border-[#262626] rounded-xl p-5">
-          <h3 className="text-sm font-semibold text-white mb-6 uppercase tracking-tight">Top Movers</h3>
+      <section className={`${cardClass} space-y-4`}>
+        <h2 className="text-lg font-bold text-white">Paper bots</h2>
+        {accounts.error && !accounts.data ? (
+          <StateMessage kind="error" title="Could not load the bots" detail={messageOf(accounts.error)} onRetry={() => accounts.mutate()} />
+        ) : !accounts.data ? (
+          <StateMessage kind="loading" title="Loading" />
+        ) : accounts.data.length === 0 ? (
           <div className="space-y-4">
-            {[
-              { symbol: "RELIANCE", price: "2,980.45", change: "+2.4%", isUp: true },
-              { symbol: "TCS", price: "3,845.20", change: "-0.8%", isUp: false },
-              { symbol: "HDFCBANK", price: "1,450.15", change: "+1.2%", isUp: true },
-              { symbol: "INFY", price: "1,520.40", change: "+0.5%", isUp: true },
-              { symbol: "ICICIBANK", price: "1,080.30", change: "-1.4%", isUp: false },
-            ].map((stock) => (
-              <div key={stock.symbol} className="flex items-center justify-between group cursor-pointer hover:bg-[#262626] -mx-2 px-2 py-2 rounded-lg transition-colors">
-                <div>
-                  <p className="text-sm font-bold text-white tracking-widest">{stock.symbol}</p>
-                  <p className="text-[10px] text-[#737373] font-medium">BSE • NSE</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-sm font-bold text-white tracking-tight">{stock.price}</p>
-                  <p className={cn("text-[10px] font-bold", stock.isUp ? "text-emerald-500" : "text-rose-500")}>
-                    {stock.change}
-                  </p>
-                </div>
-              </div>
-            ))}
+            <p className="text-sm text-[#a3a3a3]">
+              {providers.data?.length === 0
+                ? "Start in Settings: add your Gemini API key. Then create a bot. You can also run the free bots without a key."
+                : "No bots yet. Create one to see how it would have traded."}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {providers.data?.length === 0 && <Link href="/settings" className={primaryButton}>Add Gemini key</Link>}
+              <Link href="/bot" className={primaryButton}>Create a bot</Link>
+            </div>
           </div>
-          <button className="w-full mt-8 py-3 text-xs font-bold text-[#737373] hover:text-white border border-[#262626] hover:bg-[#262626] rounded-lg transition-all uppercase tracking-widest">
-            View All Watchlist
-          </button>
-        </div>
-      </div>
+        ) : (
+          <ul className="divide-y divide-[#262626]">
+            {accounts.data.map((a) => (
+              <li key={a.id}>
+                <Link href={`/bot?account=${a.id}`} className="flex items-center justify-between gap-4 py-3 group">
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-white truncate group-hover:text-blue-500 transition-colors">{a.name}</span>
+                    <span className="block text-xs text-[#737373]">Through {formatDay(a.upTo)}</span>
+                  </span>
+                  <span className="text-right shrink-0">
+                    <span className="block text-sm font-bold text-white">{formatRupees(a.value)}</span>
+                    <span className={`block text-xs font-bold ${toneOf(a.returnPct)}`}>{formatSigned(a.returnPct)}%</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <Movers />
+
+      <BrokerConnect status={status.data} />
     </div>
   )
 }
