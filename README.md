@@ -32,5 +32,3 @@ GitHub runs the same checks on every push, with the `main` branch of the backend
 | `/patterns` | Every pattern found, with filters |
 | `/journal` | Your own paper trades |
 | `/backtest` | Test a pattern on past prices |
-
-Check the code with `npm run lint` and `npm run build`.
