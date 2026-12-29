@@ -1,0 +1,42 @@
+name: Checks
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: VoltTrade-FE
+          persist-credentials: false
+      # The browser tests need the backend. This works without a token while that repository is public.
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/VoltTrade-BE
+          path: VoltTrade-BE
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: "*/package-lock.json"
+      - run: npm ci && npm run build
+        working-directory: VoltTrade-BE
+      - run: npm ci && npm run lint && npm run build
+        working-directory: VoltTrade-FE
+      - run: npx playwright install --with-deps chromium
+        working-directory: VoltTrade-FE
+      - run: npm run test:e2e
+        working-directory: VoltTrade-FE
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: browser-test-results
+          path: VoltTrade-FE/test-results
+          retention-days: 7

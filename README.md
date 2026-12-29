@@ -10,6 +10,18 @@ npm run start
 
 Open `http://127.0.0.1:3100`. Only this PC can reach it. For development, use `npm run dev`.
 
+## Check the code
+
+```powershell
+npm run lint
+npm run build
+npm run test:e2e
+```
+
+The last one opens the app in a hidden browser and uses it like a person: login, watchlist, charts, AI provider, bot, journal, backtest. It needs `VoltTrade-BE` beside this folder, built with `npm run build`, and once `npx playwright install chromium`. Close VoltTrade first, because the tests use the same ports. They use made-up prices, a stand-in AI, and a temporary folder, never your own data or keys.
+
+GitHub runs the same checks on every push, with the `main` branch of the backend. Push the backend first when a change needs both. If the backend repository becomes private, the workflow needs a token to read it.
+
 | Page | Purpose |
 |---|---|
 | `/login` | Create your login on the first visit, then log in |

@@ -2,7 +2,7 @@
 
 import React, { Suspense } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import useSWR from "swr"
+import useSWR, { useSWRConfig } from "swr"
 import { Plus } from "lucide-react"
 import { AiComparison } from "@/components/bot/ai-comparison"
 import { AccountDetail } from "@/components/bot/account-detail"
@@ -21,11 +21,18 @@ function BotContent() {
   const wanted = Number(useSearchParams().get("account"))
   const status = useSWR<Status>("/status")
   const { data, error, mutate } = useSWR<Account[]>("/bot/accounts", { refreshInterval: (latest?: Account[]) => (isWorking(latest) ? 2000 : 15_000) })
+  const { mutate: mutateAny } = useSWRConfig()
   const [isCreating, setIsCreating] = React.useState(false)
   const [problem, setProblem] = React.useState<string | null>(null)
   const selected = data?.find((a) => a.id === wanted) ?? data?.findLast((a) => a.brain !== "RULES") ?? data?.[0]
   const twin = selected && data?.find((a) => a.brain === "RULES" && a.id !== selected.id && a.startDay === selected.startDay && a.startCash === selected.startCash && a.riskPct === selected.riskPct && a.maxOpen === selected.maxOpen)
   const select = (id: number) => router.replace(`/bot?account=${id}`, { scroll: false })
+
+  // The details are asked for less often once the bots are done, so fetch them again at every step the list shows.
+  const progress = data?.map((a) => `${a.id}:${a.upTo}:${a.daysLeft}:${a.callsUsed}`).join()
+  React.useEffect(() => {
+    if (progress) void mutateAny((key) => typeof key === "string" && (key.startsWith("/bot/accounts/") || key === "/bot/compare"))
+  }, [progress, mutateAny])
 
   async function change(action: () => Promise<unknown>) {
     setProblem(null)

@@ -1,0 +1,159 @@
+import { expect, test, type Page } from "@playwright/test"
+
+// One visit to the app, step by step: each test goes on where the one before stopped.
+test.describe.configure({ mode: "serial" })
+
+const PASSWORD = "a long test password"
+let page: Page
+const crashes: string[] = []
+
+const open = (name: string) => page.getByRole("navigation").getByRole("link", { name }).click()
+const heading = (name: string | RegExp) => page.getByRole("heading", { name, level: 1 })
+
+test.beforeAll(async ({ browser }) => {
+  page = await browser.newPage()
+  page.on("pageerror", (error) => crashes.push(error.message))
+})
+test.afterEach(() => expect(crashes, "The page had a script error").toEqual([]))
+test.afterAll(() => page.close())
+
+test("asks a new owner to create a login", async () => {
+  await page.goto("/journal")
+  await expect(heading("Create your login")).toBeVisible()
+  await expect(page).toHaveURL(/\/login\?next=%2Fjournal/)
+  await page.getByLabel("Username").fill("tester")
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD)
+  await page.getByLabel("Repeat password").fill("something else")
+  await page.getByRole("button", { name: "Create login" }).click()
+  await expect(page.getByText("The two passwords are different.")).toBeVisible()
+  await page.getByLabel("Repeat password").fill(PASSWORD)
+  await page.getByRole("button", { name: "Create login" }).click()
+  await expect(heading("Journal")).toBeVisible()
+})
+
+test("shows prices and patterns on the dashboard", async () => {
+  await open("Dashboard")
+  await expect(heading("Dashboard")).toBeVisible()
+  await expect(page.getByText("24 Dec 2026").first()).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Top gainers" })).toBeVisible()
+  await expect(page.getByText("Looking for patterns")).toBeHidden({ timeout: 45_000 })
+})
+
+test("keeps a watchlist", async () => {
+  await open("Watchlist")
+  await page.getByRole("button", { name: "Nifty 50" }).click()
+  await page.getByLabel("Filter stocks").fill("mahindra & mahindra")
+  await page.getByRole("button", { name: "Add M&M to my list" }).click()
+  await page.getByRole("button", { name: "My list (1)" }).click()
+  await page.reload()
+  await expect(page.getByRole("link", { name: "M&M", exact: true })).toBeVisible()
+})
+
+test("opens a chart from the search box", async () => {
+  await page.getByLabel("Open a stock chart").fill("m&m")
+  await page.getByLabel("Open a stock chart").press("Enter")
+  await expect(heading("M&M")).toBeVisible()
+  await expect(page.getByRole("img", { name: "Daily candlestick chart with volume" }).locator("canvas").first()).toBeVisible()
+  await page.getByLabel("Open a stock chart").fill("no such stock")
+  await page.getByLabel("Open a stock chart").press("Enter")
+  await expect(page.getByText("No Nifty 50 stock matches.")).toBeVisible()
+})
+
+test("draws a pattern on its chart", async () => {
+  await open("Patterns")
+  await page.getByLabel("Status").selectOption("ALL")
+  await page.getByLabel("Pattern", { exact: true }).selectOption("BULL_FLAG")
+  await expect(page).toHaveURL(/pattern=BULL_FLAG/)
+  await expect(page.getByText(/patterns?, newest first/)).toBeVisible()
+  await page.getByRole("table").getByRole("link").first().click()
+  await expect(page.getByText("not a chance of profit")).toBeVisible()
+})
+
+test("adds an AI provider and tests it", async () => {
+  await open("Settings")
+  await page.getByLabel("AI provider").selectOption("Custom")
+  await page.getByLabel("Name", { exact: true }).fill("Stand-in")
+  await page.getByLabel("Base URL").fill("http://127.0.0.1:4010/v1")
+  await page.getByLabel("API key").fill("test-key-1234")
+  await page.getByRole("button", { name: "Save provider" }).click()
+  await expect(page.getByText("Key ending in 1234")).toBeVisible()
+  await page.getByLabel("Try a model").fill("stand-in-model")
+  await page.getByRole("button", { name: "Test" }).click()
+  await expect(page.getByText(/^It works\./)).toBeVisible()
+})
+
+test("runs an AI bot beside its rules-only twin", async () => {
+  await open("Paper bot")
+  await page.getByRole("button", { name: "New bot" }).click()
+  await page.getByLabel("Name", { exact: true }).fill("Test bot")
+  await page.getByLabel("Model", { exact: true }).fill("stand-in-model")
+  await page.getByRole("button", { name: "Start bot" }).click()
+  const row = (name: RegExp) => page.getByRole("row").filter({ has: page.getByRole("button", { name }) })
+  await expect(row(/^Test bot$/)).toContainText("Up to date", { timeout: 45_000 })
+  await expect(row(/^Rules only/)).toContainText("Up to date")
+  // The details must follow the list at once, not at their next slow refresh.
+  await expect(page.getByText("A made-up answer.").first()).toBeVisible({ timeout: 5_000 })
+  await page.getByRole("button", { name: /^Trades \([1-9]/ }).click()
+  await expect(page.getByRole("columnheader", { name: "Exit or last" })).toBeVisible()
+  await page.getByRole("button", { name: "Pause Test bot" }).click()
+  await expect(row(/^Test bot$/)).toContainText("Paused")
+})
+
+test("logs, edits, and closes a journal trade", async () => {
+  await open("Journal")
+  await page.getByRole("button", { name: "Log paper trade" }).click()
+  await page.getByLabel("Stock", { exact: true }).selectOption("TCS")
+  const entry = Number(await page.getByLabel("Entry price (₹)").inputValue())
+  expect(entry).toBeGreaterThan(0)
+  await page.getByLabel("Quantity").fill("10")
+  await page.getByLabel("Stop (₹)").fill((entry * 1.01).toFixed(2))
+  await page.getByLabel("Target (₹)").fill((entry * 1.1).toFixed(2))
+  await expect(page.getByText("The stop must be below the entry, and the target above it.")).toBeVisible()
+  await page.getByLabel("Stop (₹)").fill((entry * 0.95).toFixed(2))
+  await expect(page.getByText(/Reward is 2\.0 times the risk/)).toBeVisible()
+  await page.getByRole("button", { name: "Save paper trade" }).click()
+
+  await page.getByRole("button", { name: "Edit TCS" }).click()
+  await page.getByLabel("Stop (₹)").fill((entry * 0.97).toFixed(2))
+  await page.getByRole("button", { name: "Save changes" }).click()
+  await expect(page.getByText(/^stop was/)).toBeVisible()
+
+  await page.getByRole("button", { name: "Edit TCS" }).click()
+  const exit = Number((entry * 1.05).toFixed(2))
+  await page.getByLabel("Close now at (₹)").fill(String(exit))
+  await page.getByRole("button", { name: "Close trade" }).click()
+  await page.getByRole("button", { name: "Closed (1)" }).click()
+  await expect(page.getByText("Closed by you")).toBeVisible()
+  // Worked out here again: the gain on 10 shares, less 0.25% of what was paid.
+  const profit = Math.round(10 * (exit - entry) - 10 * entry * 0.0025)
+  await expect(page.getByRole("row").filter({ hasText: "TCS" })).toContainText(`₹${profit.toLocaleString("en-IN")}`)
+})
+
+test("runs a backtest and keeps it", async () => {
+  await open("Backtest")
+  await page.getByLabel("Pattern", { exact: true }).selectOption("BULL_FLAG")
+  await page.getByRole("button", { name: "Run backtest" }).click()
+  await expect(page.getByText("Average result per trade")).toBeVisible({ timeout: 45_000 })
+  await page.reload()
+  await expect(page.getByText("Average result per trade")).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Earlier backtests" })).toBeVisible()
+})
+
+test("logs out only when the backend agrees, and logs in again", async () => {
+  await page.route("**/api/auth/logout", (route) => route.abort())
+  await page.getByRole("button", { name: "Log out" }).click()
+  await expect(page.getByText("Could not log out. Try again.")).toBeVisible()
+  await page.unroute("**/api/auth/logout")
+  await page.getByRole("button", { name: "Log out" }).click()
+  await expect(heading("Welcome to VoltTrade")).toBeVisible()
+  await page.goto("/bot")
+  await expect(heading("Welcome to VoltTrade")).toBeVisible()
+  await page.getByLabel("Username").fill("tester")
+  await page.getByLabel("Password", { exact: true }).fill("the wrong password")
+  await page.getByRole("button", { name: "Log in" }).click()
+  await expect(page.getByText("Wrong username or password")).toBeVisible()
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD)
+  await page.getByRole("button", { name: "Log in" }).click()
+  await expect(heading("Paper bot")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Test bot", exact: true })).toBeVisible()
+})
