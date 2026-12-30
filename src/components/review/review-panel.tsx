@@ -7,10 +7,9 @@ import { ModelPicker, type ModelChoice } from "@/components/settings/model-picke
 import { FormMessage, primaryButton } from "@/components/ui/form"
 import { StateMessage } from "@/components/ui/state-message"
 import { api, messageOf } from "@/lib/api"
-import { formatNumber } from "@/lib/format"
+import { formatNumber, formatTime } from "@/lib/format"
 import type { Provider, Review } from "@/lib/types"
 
-const when = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })
 const MIN_TRADES = 5
 
 interface ReviewPanelProps {
@@ -52,7 +51,7 @@ export function ReviewPanel({ accountId, closedTrades }: ReviewPanelProps) {
           <form onSubmit={ask} className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4"><ModelPicker id="review" providers={providers.data} value={choice} onChange={setChoice} /></div>
             <p className="text-xs text-[#737373]">
-              One AI call for the last 80 closed trades. No stock names, dates, or prices are sent.{accountId === undefined && " Your notes are sent as you wrote them."}
+              One AI call for the last 80 closed trades. No stock names, dates, or prices are sent.{accountId === undefined && " They are taken out of your notes too, but a clear hint in your own words can remain. News is not sent."}
             </p>
             {problem && <FormMessage kind="error">{problem}</FormMessage>}
             <button disabled={isAsking} className={primaryButton}>{isAsking ? "Reading the trades" : "Ask for a review"}</button>
@@ -63,7 +62,7 @@ export function ReviewPanel({ accountId, closedTrades }: ReviewPanelProps) {
       {reviews.data?.map((r, i) => (
         <details key={r.id} open={i === 0} className="border-t border-[#262626] pt-4">
           <summary className="cursor-pointer text-sm font-bold text-white">
-            {when.format(new Date(r.at))}
+            {formatTime(r.at)}
             <span className="ml-2 font-normal text-xs text-[#737373]">{r.provider}: {r.model}, {r.trades} trades, {formatNumber(r.tokens)} tokens</span>
           </summary>
           <div className="mt-3 space-y-4 text-sm text-[#a3a3a3] max-w-3xl">

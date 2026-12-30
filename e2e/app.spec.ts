@@ -93,6 +93,7 @@ test("runs an AI bot beside its rules-only twin", async () => {
   await expect(row(/^Rules only/)).toContainText("Up to date")
   // The details must follow the list at once, not at their next slow refresh.
   await expect(page.getByText("A made-up answer.").first()).toBeVisible({ timeout: 5_000 })
+  await expect(page.getByText(/^Self-check: all \d+ trades match/)).toBeVisible()
   await page.getByRole("button", { name: /^Trades \([1-9]/ }).click()
   await expect(page.getByRole("columnheader", { name: "Exit or last" })).toBeVisible()
   await page.getByRole("button", { name: "Pause Test bot" }).click()
@@ -134,6 +135,11 @@ test("logs, edits, and closes a journal trade", async () => {
   await expect(page.getByText(/^stop was/)).toBeVisible()
 
   await page.getByRole("button", { name: "Edit TCS" }).click()
+  await page.getByLabel("Add news").fill("Won a large order")
+  await page.getByLabel("Link (optional)").fill("https://example.com/news")
+  await page.getByRole("button", { name: "Save news" }).click()
+  await expect(page.getByRole("link", { name: /Source/ })).toHaveAttribute("href", "https://example.com/news")
+  await expect(page.getByLabel("Add news")).toHaveValue("")
   const exit = Number((entry * 1.05).toFixed(2))
   await page.getByLabel("Close now at (₹)").fill(String(exit))
   await page.getByRole("button", { name: "Close trade" }).click()

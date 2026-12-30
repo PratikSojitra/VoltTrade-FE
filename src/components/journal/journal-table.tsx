@@ -5,7 +5,7 @@ import Link from "next/link"
 import { Field, FormMessage, inputClass, primaryButton, secondaryButton } from "@/components/ui/form"
 import { bodyRow, headRow, linkClass, num, TableCard, td, th } from "@/components/ui/table"
 import { api, messageOf } from "@/lib/api"
-import { chartLink, formatDay, formatNumber, formatPattern, formatPrice, formatRupees, formatSigned, roundPrice, toneOf } from "@/lib/format"
+import { chartLink, formatDay, formatNumber, formatPattern, formatPrice, formatRupees, formatSigned, formatTime, roundPrice, toneOf } from "@/lib/format"
 import type { JournalTrade } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -50,7 +50,7 @@ export function JournalTable({ trades, onChanged }: { trades: JournalTrade[]; on
             </tr>
             {openId === t.id && (
               <tr className="border-b border-[#262626] last:border-0">
-                <td colSpan={8} className="px-3 pb-5"><TradeEditor trade={t} onDone={() => { setOpenId(null); onChanged() }} /></td>
+                <td colSpan={8} className="px-3 pb-5"><TradeEditor trade={t} onChanged={onChanged} onDone={() => { setOpenId(null); onChanged() }} /></td>
               </tr>
             )}
           </React.Fragment>
@@ -60,7 +60,7 @@ export function JournalTable({ trades, onChanged }: { trades: JournalTrade[]; on
   )
 }
 
-function TradeEditor({ trade, onDone }: { trade: JournalTrade; onDone: () => void }) {
+function TradeEditor({ trade, onChanged, onDone }: { trade: JournalTrade; onChanged: () => void; onDone: () => void }) {
   const [problem, setProblem] = React.useState<string | null>(null)
   const [isSending, setIsSending] = React.useState(false)
   const isOpen = trade.exitDay === null
@@ -100,6 +100,7 @@ function TradeEditor({ trade, onDone }: { trade: JournalTrade; onDone: () => voi
         <Field id={`${id}-notes`} label="Notes"><textarea id={`${id}-notes`} name="notes" rows={3} maxLength={2000} defaultValue={trade.notes} className={inputClass} /></Field>
         <button disabled={isSending} className={primaryButton}>Save changes</button>
       </form>
+      <TradeNews trade={trade} onChanged={onChanged} />
       {isOpen && (
         <form
           onSubmit={(event) => {
@@ -111,6 +112,56 @@ function TradeEditor({ trade, onDone }: { trade: JournalTrade; onDone: () => voi
           <Field id={`${id}-exit`} label="Close now at (₹)"><input id={`${id}-exit`} name="exitPrice" type="number" step="any" min={0.05} required defaultValue={roundPrice(trade.last)} className={inputClass} /></Field>
           <button disabled={isSending} className={secondaryButton}>Close trade</button>
           <button type="button" disabled={isSending} onClick={() => { if (window.confirm(`Delete this ${trade.symbol} trade? Use this only for mistakes.`)) void send("DELETE") }} className={secondaryButton}>Delete</button>
+        </form>
+      )}
+      {problem && <FormMessage kind="error">{problem}</FormMessage>}
+    </div>
+  )
+}
+
+/** What was known about the stock, and when. News can only be added, and only while the trade is open. */
+function TradeNews({ trade, onChanged }: { trade: JournalTrade; onChanged: () => void }) {
+  const [problem, setProblem] = React.useState<string | null>(null)
+  const [isSending, setIsSending] = React.useState(false)
+  const isOpen = trade.exitDay === null
+  const id = `trade-${trade.id}-news`
+
+  async function add(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const data = new FormData(form)
+    setIsSending(true)
+    setProblem(null)
+    try {
+      await api(`/journal/${trade.id}/news`, "POST", { text: data.get("text"), link: data.get("link") || undefined })
+      form.reset()
+      onChanged()
+    } catch (error) {
+      setProblem(messageOf(error))
+    } finally {
+      setIsSending(false)
+    }
+  }
+
+  if (!isOpen && !trade.news.length) return null
+  return (
+    <div className="space-y-3">
+      {trade.news.length > 0 && (
+        <ul aria-label="News" className="space-y-2 text-sm text-[#a3a3a3]">
+          {trade.news.map((n) => (
+            <li key={n.at}>
+              <span className="block text-xs text-[#737373]">{formatTime(n.at)}</span>
+              {n.text}
+              {n.link && <a href={n.link} target="_blank" rel="noopener noreferrer" className="ml-2 font-bold text-blue-500 hover:text-blue-400">Source<span className="sr-only"> (opens a new tab)</span></a>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {isOpen && (
+        <form onSubmit={add} className="space-y-3">
+          <Field id={id} label="Add news" hint="Saved with the time. It cannot be changed later."><textarea id={id} name="text" rows={2} required maxLength={1000} className={inputClass} /></Field>
+          <Field id={`${id}-link`} label="Link (optional)"><input id={`${id}-link`} name="link" type="url" maxLength={1000} placeholder="https://" className={inputClass} /></Field>
+          <button disabled={isSending} className={secondaryButton}>Save news</button>
         </form>
       )}
       {problem && <FormMessage kind="error">{problem}</FormMessage>}

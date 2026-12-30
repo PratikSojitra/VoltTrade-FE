@@ -76,6 +76,11 @@ export function AccountDetail({ account, twin, refresh, onMoreCalls }: AccountDe
           </p>
         </div>
         <Verdict account={data} />
+        {data.check.problems.length > 0 ? (
+          <ul role="alert" className="text-sm text-rose-500 space-y-1">{data.check.problems.slice(0, 5).map((p) => <li key={p}>Self-check: {p}.</li>)}</ul>
+        ) : data.check.trades > 0 && (
+          <p className="text-sm text-[#a3a3a3]">Self-check: all {formatNumber(data.check.trades)} trades match the stored prices, and the money adds up.</p>
+        )}
         {data.values.length > 0 && (
           <p className="text-sm text-[#a3a3a3]">
             Holding all index stocks instead would have made <strong className={toneOf(data.holdReturnPct)}>{formatSigned(data.holdReturnPct)}%</strong>. This bot made <strong className={toneOf(data.returnPct)}>{formatSigned(data.returnPct)}%</strong>.

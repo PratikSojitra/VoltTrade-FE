@@ -90,6 +90,7 @@ export interface AccountDetail extends Account {
   hold: { day: string; value: number }[]
   trades: Trade[]
   decisions: Decision[]
+  check: { trades: number; problems: string[] }
   training: {
     inUse: string | null
     trainedOn: number
@@ -147,6 +148,7 @@ export interface JournalTrade {
   target: number
   planChanges: number
   notes: string
+  news: { at: string; text: string; link: string | null }[]
   exitDay: string | null
   exit: number | null
   reason: "STOP" | "TARGET" | "MANUAL" | null

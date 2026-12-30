@@ -2,11 +2,14 @@ const rupees = new Intl.NumberFormat("en-IN", { style: "currency", currency: "IN
 const price = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const whole = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 })
 const date = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
+const time = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })
 
 export const formatRupees = (n: number) => rupees.format(n)
 export const formatPrice = (n: number) => price.format(n)
 export const formatNumber = (n: number) => whole.format(n)
 export const formatDay = (day: string) => date.format(new Date(`${day}T00:00:00Z`))
+/** A moment, in Indian time. */
+export const formatTime = (at: string) => time.format(new Date(at))
 export const formatSigned = (n: number, digits = 1) => `${n > 0 ? "+" : ""}${n.toFixed(digits)}`
 export const formatPattern = (p: string) =>
   ({ BULL_FLAG: "Bull Flag", DOUBLE_BOTTOM: "Double Bottom", CUP_HANDLE: "Cup & Handle", BREAKOUT_CONSOLIDATION: "Breakout Consolidation" })[p] ?? p
