@@ -2,6 +2,7 @@
 
 import React from "react"
 import { useSWRConfig } from "swr"
+import { BrokerCheck } from "@/components/dashboard/broker-check"
 import { cardClass, Field, FormMessage, inputClass, primaryButton, secondaryButton } from "@/components/ui/form"
 import { api, messageOf } from "@/lib/api"
 import type { Status } from "@/lib/types"
@@ -66,6 +67,7 @@ export function BrokerConnect({ status }: { status: Status }) {
         <p className="text-xs text-[#737373]">Used once to connect. VoltTrade does not save your PIN, and cannot place real orders.</p>
       )}
       {(problem ?? status.problem) && <FormMessage kind="error">{problem ?? status.problem}</FormMessage>}
+      <BrokerCheck isConnected={status.broker.connected} />
     </section>
   )
 }

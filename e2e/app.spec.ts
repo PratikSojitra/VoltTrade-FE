@@ -197,6 +197,38 @@ test("takes the data to another PC and back", async () => {
   await expect(page.getByText(/^Ready to load/)).toBeHidden()
 })
 
+test("checks Angel One and shows the result", async () => {
+  // The tests have no broker, so these answers are made up.
+  let state: object = { progress: null, result: null }
+  await page.route("**/api/status", async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ json: { ...(await response.json()), broker: { configured: true, connected: true } } })
+  })
+  await page.route("**/api/intraday/check", async (route) => {
+    if (route.request().method() === "POST") state = { progress: "1 of 7: Daily prices equal the stored ones", result: null }
+    await route.fulfill({ json: state })
+  })
+  await page.goto("/")
+  await page.getByRole("button", { name: "Check Angel One" }).click()
+  await expect(page.getByText(/^1 of 7: Daily prices/)).toBeVisible()
+  state = {
+    progress: null,
+    result: { at: "2026-12-30T13:00:00Z", checks: [
+      { id: "DAILY", title: "Daily prices equal the stored ones", status: "OK", detail: "13 days of RELIANCE are the same." },
+      { id: "ROWS", title: "100 days fit in one answer", status: "LOOK", detail: "500 candles. The answer was cut off." },
+      { id: "HOURS", title: "Candles from 09:15 to 15:25", status: "WRONG", detail: "Other times on 2 days." },
+    ] },
+  }
+  const result = page.getByRole("list", { name: "Result of the check" })
+  await expect(result.getByRole("listitem")).toHaveCount(3)
+  await expect(result.getByRole("listitem").nth(2)).toContainText("Wrong")
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
+  await page.getByRole("button", { name: "Copy result" }).click()
+  await expect(page.getByText(/^Copied/)).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("Note: 100 days fit in one answer. 500 candles.")
+  await page.unrouteAll()
+})
+
 test("logs out only when the backend agrees, and logs in again", async () => {
   await page.route("**/api/auth/logout", (route) => route.abort())
   await page.getByRole("button", { name: "Log out" }).click()

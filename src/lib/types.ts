@@ -140,6 +140,11 @@ export interface Intraday {
   through: string | null
   hasOlder: boolean
 }
+export type CheckStatus = "OK" | "LOOK" | "WRONG" | "SKIPPED"
+export interface BrokerCheckState {
+  progress: string | null
+  result: { at: string; checks: { id: string; title: string; status: CheckStatus; detail: string }[] } | null
+}
 export type PatternStatus = "WAITING" | "ACTIVE" | "TARGET" | "STOP" | "TIMEOUT" | "NOT_ENTERED"
 export interface Pattern {
   id: string
