@@ -32,7 +32,7 @@ export default defineConfig({
       // Never the running app: these tests write data.
       reuseExistingServer: false,
       // Every setting is given, so nothing comes from the backend's own .env file.
-      env: { DATA_DIR: data, BACKUP_DIR: join(data, "backups"), START_CANDLES: prices, APP_SECRET: "0".repeat(64), ANGEL_API_KEY: "", ANGEL_CLIENT_CODE: "", ANGEL_PUBLIC_IP: "" },
+      env: { DATA_DIR: data, BACKUP_DIR: join(data, "backups"), START_CANDLES: prices, APP_SECRET: "0".repeat(64), ANGEL_API_KEY: "", ANGEL_CLIENT_CODE: "", ANGEL_PUBLIC_IP: "", AI_CALL_DELAY_MS: "" },
     },
     { name: "pages", command: "npm run start", url: "http://127.0.0.1:3100/login", reuseExistingServer: false },
   ],

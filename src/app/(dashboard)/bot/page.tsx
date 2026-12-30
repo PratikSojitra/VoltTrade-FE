@@ -29,7 +29,7 @@ function BotContent() {
   const select = (id: number) => router.replace(`/bot?account=${id}`, { scroll: false })
 
   // The details are asked for less often once the bots are done, so fetch them again at every step the list shows.
-  const progress = data?.map((a) => `${a.id}:${a.upTo}:${a.daysLeft}:${a.callsUsed}`).join()
+  const progress = data?.map((a) => `${a.id}:${a.upTo}:${a.daysLeft}:${a.callsUsed}:${a.isActive}:${a.blockedBy}`).join()
   React.useEffect(() => {
     if (progress) void mutateAny((key) => typeof key === "string" && (key.startsWith("/bot/accounts/") || key === "/bot/compare"))
   }, [progress, mutateAny])
@@ -77,7 +77,7 @@ function BotContent() {
                 void change(() => api(`/bot/accounts/${a.id}`, "DELETE"))
             }}
           />
-          {selected && <AccountDetail key={selected.id} account={selected} twin={twin} refresh={isWorking(data) ? 3000 : 30_000} />}
+          {selected && <AccountDetail key={selected.id} account={selected} twin={twin} refresh={isWorking(data) ? 3000 : 30_000} onMoreCalls={(maxCalls) => change(() => api(`/bot/accounts/${selected.id}`, "PATCH", { maxCalls, isActive: true }))} />}
           <AiComparison refresh={isWorking(data) ? 5000 : 60_000} />
         </>
       )}

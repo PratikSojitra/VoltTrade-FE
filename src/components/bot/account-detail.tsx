@@ -17,9 +17,26 @@ const th = "px-3 py-3 text-xs font-bold text-[#737373] uppercase tracking-wider 
 const td = "px-3 py-3 text-sm text-white align-top"
 const num = `${td} text-right tabular-nums whitespace-nowrap`
 const ENOUGH_TRADES = 100
+const MORE_CALLS = 100
+const MOST_CALLS = 5000 // the backend accepts no more
 const reasons = { STOP: "Stop", TARGET: "Target", TIMEOUT: "Time limit" }
+const actions: Record<Decision["action"], { name: string; tone: string }> = {
+  TAKE: { name: "Take", tone: "text-blue-500" },
+  SKIP: { name: "Skip", tone: "text-[#a3a3a3]" },
+  ERROR: { name: "Error", tone: "text-rose-500" },
+  RATE_LIMITED: { name: "Rate limit", tone: "text-amber-400" },
+  DAILY_CAP_REACHED: { name: "Daily limit", tone: "text-amber-400" },
+  CALL_LIMIT_REACHED: { name: "Call limit", tone: "text-amber-400" },
+}
 
-export function AccountDetail({ account, twin, refresh }: { account: Account; twin?: Account; refresh: number }) {
+interface AccountDetailProps {
+  account: Account
+  twin?: Account
+  refresh: number
+  onMoreCalls: (maxCalls: number) => void
+}
+
+export function AccountDetail({ account, twin, refresh, onMoreCalls }: AccountDetailProps) {
   const { data, error, mutate } = useSWR<Detail>(`/bot/accounts/${account.id}`, { refreshInterval: refresh })
   const other = useSWR<Detail>(twin ? `/bot/accounts/${twin.id}` : null, { refreshInterval: refresh })
   const [tab, setTab] = React.useState<"decisions" | "trades" | "training" | "review">("decisions")
@@ -46,6 +63,9 @@ export function AccountDetail({ account, twin, refresh }: { account: Account; tw
   return (
     <section aria-label={data.name} className="space-y-4">
       {data.note && <p role="alert" className="text-sm text-amber-400 bg-amber-400/10 border border-amber-400/20 rounded-xl px-5 py-3">{data.note}</p>}
+      {data.blockedBy === "CALL_LIMIT_REACHED" && data.maxCalls + MORE_CALLS <= MOST_CALLS && (
+        <button onClick={() => onMoreCalls(data.maxCalls + MORE_CALLS)} className={secondaryButton}>Allow {MORE_CALLS} more AI calls</button>
+      )}
       <div className={`${cardClass} space-y-4`}>
         <div>
           <h2 className="text-lg font-bold text-white">{data.name}</h2>
@@ -120,7 +140,7 @@ function Decisions({ rows }: { rows: Decision[] }) {
               <td className={`${td} whitespace-nowrap`}>{formatDay(d.day)}</td>
               <td className={td}><Link href={chartLink(d.symbol, d.caseId.startsWith("STRICT") ? d.caseId : undefined)} className={linkClass}>{d.symbol}</Link><span className="block text-xs text-[#737373] whitespace-nowrap">{formatPattern(d.pattern)}</span></td>
               <td className={td}>
-                <span className={cn("font-bold", d.action === "TAKE" ? "text-blue-500" : d.action === "ERROR" ? "text-rose-500" : "text-[#a3a3a3]")}>{d.action === "TAKE" ? "Take" : d.action === "SKIP" ? "Skip" : "Error"}</span>
+                <span className={cn("font-bold", actions[d.action].tone)}>{actions[d.action].name}</span>
                 {d.outcome && <span className="block text-xs text-[#737373] whitespace-nowrap">{d.outcome}</span>}
               </td>
               <td className={cn(td, "text-[#a3a3a3] min-w-[170px]")}>{d.reason}</td>

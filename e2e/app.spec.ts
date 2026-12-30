@@ -99,6 +99,21 @@ test("runs an AI bot beside its rules-only twin", async () => {
   await expect(row(/^Test bot$/)).toContainText("Paused")
 })
 
+test("shows the pattern an AI bot stopped at because of its limit", async () => {
+  await page.getByRole("button", { name: "New bot" }).click()
+  await page.getByLabel("Name", { exact: true }).fill("Limited bot")
+  await page.getByLabel("Model", { exact: true }).fill("stand-in-model")
+  await page.getByLabel("Most AI calls").fill("1")
+  await page.getByRole("button", { name: "Start bot" }).click()
+  const row = page.getByRole("row").filter({ hasText: "Not asked yet" })
+  await expect(row).toContainText("Call limit")
+  await expect(row).toContainText("Reached the limit of 1 AI calls")
+  await page.getByRole("button", { name: "Allow 100 more AI calls" }).click()
+  await expect(page.getByRole("row").filter({ has: page.getByRole("button", { name: /^Limited bot$/ }) })).toContainText("Up to date")
+  await expect(page.getByText("Not asked yet")).toBeHidden()
+  await expect(page.getByText(/ of 101 AI calls used/)).toBeVisible()
+})
+
 test("logs, edits, and closes a journal trade", async () => {
   await open("Journal")
   await page.getByRole("button", { name: "Log paper trade" }).click()

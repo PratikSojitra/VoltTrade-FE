@@ -29,6 +29,8 @@ export interface Metrics {
   maxFallR: number
 }
 export type Brain = "RULES" | "TRAINED" | "AI"
+/** Why an AI bot waits at a pattern it has not judged yet. */
+export type BlockedStatus = "ERROR" | "RATE_LIMITED" | "DAILY_CAP_REACHED" | "CALL_LIMIT_REACHED"
 export interface Account {
   id: number
   name: string
@@ -45,6 +47,7 @@ export interface Account {
   isActive: boolean
   isRunning: boolean
   note: string | null
+  blockedBy: BlockedStatus | null
   callsUsed: number
   maxCalls: number
   value: number
@@ -76,7 +79,7 @@ export interface Decision {
   day: string
   symbol: string
   pattern: string
-  action: "TAKE" | "SKIP" | "ERROR"
+  action: "TAKE" | "SKIP" | "ERROR" | BlockedStatus
   confidence: number | null
   reason: string
   outcome: string | null
