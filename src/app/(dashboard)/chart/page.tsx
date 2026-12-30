@@ -5,15 +5,17 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import useSWR from "swr"
 import { CandleChart } from "@/components/chart/candle-chart"
+import { IntradayChart } from "@/components/chart/intraday-chart"
 import { WatchButton } from "@/components/watchlist/watch-button"
 import { cardClass, secondaryButton } from "@/components/ui/form"
 import { PageHeader } from "@/components/ui/page-header"
 import { StateMessage } from "@/components/ui/state-message"
 import { messageOf } from "@/lib/api"
 import { chartLink, formatDay, formatPattern, formatPrice, formatSigned, journalLink, statusNames, statusTone, toneOf } from "@/lib/format"
-import type { Candle, Pattern, PatternShape, Stock } from "@/lib/types"
+import type { Candle, Pattern, PatternShape, Stock, Timeframe } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
+const timeframes = [["5m", "5 min"], ["15m", "15 min"], ["1h", "1 hour"]] as const
 const ranges = [["3 months", 63], ["1 year", 250], ["3 years", 750], ["All", 5000]] as const
 
 function ChartContent() {
@@ -27,6 +29,7 @@ function ChartContent() {
   const patterns = useSWR<{ total: number; patterns: Pattern[] }>(symbol ? `/patterns?symbol=${query}&limit=200` : null)
   const shape = useSWR<PatternShape>(patternId ? `/patterns/shape?id=${encodeURIComponent(patternId)}` : null)
   const [days, setDays] = React.useState(250)
+  const [timeframe, setTimeframe] = React.useState<Timeframe | null>(null)
   const stock = stocks.data?.find((s) => s.symbol === symbol)
 
   if (!symbol) return <StateMessage kind="empty" title="No stock chosen" detail="Search for a stock at the top of the page." />
@@ -34,6 +37,10 @@ function ChartContent() {
   if (!data) return <StateMessage kind="loading" title="Loading chart" />
   if (!data.candles.length) return <StateMessage kind="empty" title="No prices yet" detail="Connect Angel One on the dashboard to download them." />
   const selected = patternId && shape.data?.symbol === symbol ? shape.data : undefined
+  const choice = (isOn: boolean) => cn("px-3 py-1.5 rounded-lg text-sm font-bold transition-all", isOn ? "bg-blue-600/10 text-blue-500" : "text-[#737373] hover:text-[#a3a3a3] hover:bg-[#262626]")
+  // Patterns are found on daily candles, so choosing one goes back to them.
+  const isDaily = timeframe === null || selected !== undefined
+  const leavePattern = () => { if (patternId) router.replace(chartLink(symbol), { scroll: false }) }
 
   return (
     <div className="space-y-6 max-w-[1200px] mx-auto">
@@ -58,24 +65,28 @@ function ChartContent() {
 
       <section className={`${cardClass} space-y-4`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex gap-1">
+          <div className="flex flex-wrap gap-1">
+            {timeframes.map(([value, label]) => (
+              <button key={value} aria-pressed={!isDaily && timeframe === value} onClick={() => { setTimeframe(value); leavePattern() }} className={choice(!isDaily && timeframe === value)}>{label}</button>
+            ))}
             {ranges.map(([label, value]) => (
               <button
                 key={label}
-                aria-pressed={!selected && days === value}
+                aria-pressed={isDaily && !selected && days === value}
                 onClick={() => {
                   setDays(value)
-                  if (patternId) router.replace(chartLink(symbol), { scroll: false })
+                  setTimeframe(null)
+                  leavePattern()
                 }}
-                className={cn("px-3 py-1.5 rounded-lg text-sm font-bold transition-all", !selected && days === value ? "bg-blue-600/10 text-blue-500" : "text-[#737373] hover:text-[#a3a3a3] hover:bg-[#262626]")}
+                className={choice(isDaily && !selected && days === value)}
               >
                 {label}
               </button>
             ))}
           </div>
-          <p className="text-xs text-[#737373]">Daily candles, adjusted for splits and bonuses</p>
+          <p className="text-xs text-[#737373]">{isDaily ? "Daily candles" : "Regular trading hours, Indian time"}, adjusted for splits and bonuses</p>
         </div>
-        <CandleChart candles={data.candles} shape={selected} days={days} />
+        {isDaily ? <CandleChart candles={data.candles} shape={selected} days={days} /> : <IntradayChart key={symbol} symbol={symbol} timeframe={timeframe!} />}
         {selected && (
           <p className="text-sm text-[#a3a3a3]">
             <strong className="text-white">{formatPattern(selected.pattern)}</strong>, {formatDay(selected.day)}. Match score {Math.round(selected.matchScore)}: how closely the shape matches, not a chance of profit.

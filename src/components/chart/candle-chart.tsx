@@ -13,6 +13,24 @@ const labels: Record<string, string> = {
 }
 const isLow = (label: string) => ["base", "flagLow", "low1", "low2", "cupLow", "handleLow", "floor"].includes(label)
 
+/** The look of every candle chart in the app. */
+export function createPriceChart(container: HTMLElement, showTime = false) {
+  const chart = createChart(container, {
+    autoSize: true,
+    layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: "#a3a3a3", panes: { separatorColor: "#262626" } },
+    grid: { vertLines: { visible: false }, horzLines: { color: "#262626" } },
+    rightPriceScale: { borderVisible: false },
+    timeScale: { borderVisible: false, timeVisible: showTime, secondsVisible: false },
+  })
+  const candles = chart.addSeries(CandlestickSeries, {
+    upColor: "#10b981", downColor: "#f43f5e", wickUpColor: "#10b981", wickDownColor: "#f43f5e", borderVisible: false,
+  })
+  const volume = chart.addSeries(HistogramSeries, { priceFormat: { type: "volume" }, priceLineVisible: false, lastValueVisible: false }, 1)
+  chart.panes()[1]?.setHeight(80)
+  return { chart, candles, volume }
+}
+export const volumeColor = (c: { open: number; close: number }) => (c.close >= c.open ? "#10b98166" : "#f43f5e66")
+
 interface Parts {
   chart: IChartApi
   candles: ISeriesApi<"Candlestick">
@@ -32,19 +50,8 @@ export function CandleChart({ candles, shape, days }: CandleChartProps) {
   const parts = React.useRef<Parts | null>(null)
 
   React.useEffect(() => {
-    const chart = createChart(container.current!, {
-      autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: "#a3a3a3", panes: { separatorColor: "#262626" } },
-      grid: { vertLines: { visible: false }, horzLines: { color: "#262626" } },
-      rightPriceScale: { borderVisible: false },
-      timeScale: { borderVisible: false },
-    })
-    const series = chart.addSeries(CandlestickSeries, {
-      upColor: "#10b981", downColor: "#f43f5e", wickUpColor: "#10b981", wickDownColor: "#f43f5e", borderVisible: false,
-    })
-    const volume = chart.addSeries(HistogramSeries, { priceFormat: { type: "volume" }, priceLineVisible: false, lastValueVisible: false }, 1)
-    chart.panes()[1]?.setHeight(80)
-    parts.current = { chart, candles: series, volume, markers: createSeriesMarkers(series, []) }
+    const { chart, candles, volume } = createPriceChart(container.current!)
+    parts.current = { chart, candles, volume, markers: createSeriesMarkers(candles, []) }
     return () => {
       parts.current = null
       chart.remove()
@@ -54,7 +61,7 @@ export function CandleChart({ candles, shape, days }: CandleChartProps) {
   React.useEffect(() => {
     const p = parts.current!
     p.candles.setData(candles.map(({ day, open, high, low, close }) => ({ time: day, open, high, low, close })))
-    p.volume.setData(candles.map((c) => ({ time: c.day, value: c.volume, color: c.close >= c.open ? "#10b98166" : "#f43f5e66" })))
+    p.volume.setData(candles.map((c) => ({ time: c.day, value: c.volume, color: volumeColor(c) })))
   }, [candles])
 
   // The selected pattern: marked points, and its three prices from the breakout to the end.

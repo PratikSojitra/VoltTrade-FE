@@ -26,7 +26,7 @@ export default defineConfig({
     },
     {
       name: "backend",
-      command: `node tools/sample-prices.mjs "${prices}" && node dist/main`,
+      command: `node tools/sample-prices.mjs "${prices}" && node tools/sample-intraday.mjs "${data}" TCS && node dist/main`,
       cwd: backend,
       url: "http://127.0.0.1:4000/api/health",
       // Never the running app: these tests write data.

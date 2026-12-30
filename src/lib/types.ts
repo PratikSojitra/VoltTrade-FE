@@ -132,6 +132,14 @@ export interface Candle {
   close: number
   volume: number
 }
+export type Timeframe = "5m" | "15m" | "1h"
+export interface Intraday {
+  /** `time` is the start of the candle, in seconds since 1970. */
+  candles: (Omit<Candle, "day"> & { time: number })[]
+  from: string | null
+  through: string | null
+  hasOlder: boolean
+}
 export type PatternStatus = "WAITING" | "ACTIVE" | "TARGET" | "STOP" | "TIMEOUT" | "NOT_ENTERED"
 export interface Pattern {
   id: string

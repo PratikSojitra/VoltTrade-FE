@@ -69,6 +69,19 @@ test("draws a pattern on its chart", async () => {
   await expect(page.getByText("not a chance of profit")).toBeVisible()
 })
 
+test("switches a chart to intraday candles", async () => {
+  await page.goto("/chart?symbol=TCS")
+  await page.getByRole("button", { name: "15 min" }).click()
+  await expect(page.getByRole("img", { name: "15-minute candlestick chart with volume" }).locator("canvas").first()).toBeVisible()
+  await expect(page.getByText("15 Dec 2026 to 24 Dec 2026")).toBeVisible()
+  await expect(page.getByText(/Connect Angel One on the dashboard/)).toBeVisible()
+  await page.getByRole("button", { name: "1 year" }).click()
+  await expect(page.getByRole("img", { name: "Daily candlestick chart with volume" })).toBeVisible()
+  await page.goto("/chart?symbol=ITC")
+  await page.getByRole("button", { name: "5 min", exact: true }).click()
+  await expect(page.getByText("No intraday prices yet")).toBeVisible()
+})
+
 test("adds an AI provider and tests it", async () => {
   await open("Settings")
   await page.getByLabel("AI provider").selectOption("Custom")
