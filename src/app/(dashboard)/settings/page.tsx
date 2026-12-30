@@ -5,6 +5,7 @@ import useSWR from "swr"
 import { Download } from "lucide-react"
 import { ProviderCard } from "@/components/settings/provider-card"
 import { ProviderForm } from "@/components/settings/provider-form"
+import { TransferCard } from "@/components/settings/transfer-card"
 import { cardClass, secondaryButton } from "@/components/ui/form"
 import { PageHeader } from "@/components/ui/page-header"
 import { StateMessage } from "@/components/ui/state-message"
@@ -60,6 +61,8 @@ export default function SettingsPage() {
           {status.data?.lastBackup ? `Last daily backup: ${formatDay(status.data.lastBackup)}. ` : ""}Backups of the last 14 days are in the backend&apos;s data/backups folder, on this same disk. Copy them elsewhere to be safe.
         </p>
       </section>
+
+      <TransferCard />
     </div>
   )
 }

@@ -4,6 +4,7 @@ import React from "react"
 import Link from "next/link"
 import useSWR from "swr"
 import { BrokerConnect } from "@/components/dashboard/broker-connect"
+import { EveningSummary } from "@/components/dashboard/evening-summary"
 import { Movers } from "@/components/dashboard/movers"
 import { cardClass, primaryButton } from "@/components/ui/form"
 import { PageHeader } from "@/components/ui/page-header"
@@ -39,6 +40,8 @@ export default function DashboardPage() {
       {warnings.map((warning) => (
         <p key={warning} role="alert" className="text-sm text-amber-400 bg-amber-400/10 border border-amber-400/20 rounded-xl px-5 py-3">{warning}</p>
       ))}
+
+      <EveningSummary isConnected={status.data.broker.connected} />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Stat label="Prices through" value={pricesThrough ? formatDay(pricesThrough) : "None yet"} detail={`${stocks} stocks, daily candles`} />

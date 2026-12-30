@@ -9,13 +9,14 @@ export class ApiError extends Error {
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
 
-export async function api<T>(path: string, method: Method = "GET", body?: object): Promise<T> {
+export async function api<T>(path: string, method: Method = "GET", body?: object | File): Promise<T> {
+  const isFile = body instanceof File
   let response: Response
   try {
     response = await fetch(`/api${path}`, {
       method,
-      headers: body && { "Content-Type": "application/json" },
-      body: body && JSON.stringify(body),
+      headers: body && { "Content-Type": isFile ? "application/octet-stream" : "application/json" },
+      body: isFile ? body : body && JSON.stringify(body),
     })
   } catch {
     throw new ApiError(0, "VoltTrade is not running.")

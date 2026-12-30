@@ -9,6 +9,11 @@ export interface Status {
   training: { patterns: number; finished: number; decisions: number }
 }
 
+/** Data from another PC, waiting for the next start. */
+export interface Transfer {
+  pending: { at: string; bots: number; journalTrades: number } | null
+}
+
 export type ProviderKind = "ANTHROPIC" | "OPENAI_COMPATIBLE"
 export interface Provider {
   id: number
@@ -16,6 +21,7 @@ export interface Provider {
   kind: ProviderKind
   baseUrl?: string
   keyLast4?: string
+  callsPerMinute?: number
 }
 export type TestResult =
   | { ok: true; decision: { action: "TAKE" | "SKIP"; confidence: number; reason: string }; tokensIn: number; tokensOut: number }
@@ -97,6 +103,16 @@ export interface AccountDetail extends Account {
     waiting: number
     history: { day: string; modelId: string; promoted: boolean; inUse: Metrics; candidate: Metrics }[]
   } | null
+}
+
+/** The last day with prices. */
+export interface DaySummary {
+  day: string
+  isBehind: boolean
+  patterns: { id: string; symbol: string; pattern: string; matchScore: number }[]
+  opened: { who: string; symbol: string }[]
+  closed: { who: string; symbol: string; reason: "STOP" | "TARGET" | "TIMEOUT" | "MANUAL"; pnl: number; r: number }[]
+  stopped: { id: number; name: string; note: string }[]
 }
 
 export interface Stock {

@@ -15,6 +15,8 @@ const presets: Preset[] = [
   { name: "Gemini", kind: "OPENAI_COMPATIBLE", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai/", keyHint: "Create a key in Google AI Studio." },
   { name: "Claude", kind: "ANTHROPIC", keyHint: "Create a key in the Claude Console." },
   { name: "OpenAI", kind: "OPENAI_COMPATIBLE", baseUrl: "https://api.openai.com/v1", keyHint: "Create a key on the OpenAI platform." },
+  { name: "Groq", kind: "OPENAI_COMPATIBLE", baseUrl: "https://api.groq.com/openai/v1", keyHint: "Create a key in the Groq console." },
+  { name: "Cerebras", kind: "OPENAI_COMPATIBLE", baseUrl: "https://api.cerebras.ai/v1", keyHint: "Create a key in the Cerebras console." },
   { name: "Ollama", kind: "OPENAI_COMPATIBLE", baseUrl: "http://localhost:11434/v1", keyHint: "Free, runs on this PC, and needs no key. Start Ollama first." },
   { name: "Custom", kind: "OPENAI_COMPATIBLE", keyHint: "Any service with an OpenAI-style API." },
 ]

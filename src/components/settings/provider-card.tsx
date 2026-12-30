@@ -6,6 +6,9 @@ import { Field, FormMessage, inputClass, primaryButton, secondaryButton } from "
 import { api, messageOf } from "@/lib/api"
 import type { Provider, TestResult } from "@/lib/types"
 
+/** As the backend does it: a tenth more than needed. */
+const waitSeconds = (callsPerMinute: number) => ((60 / callsPerMinute) * 1.1).toFixed(1)
+
 export function ProviderCard({ provider, onChanged }: { provider: Provider; onChanged: () => void }) {
   const models = useSWR<string[]>(`/ai/providers/${provider.id}/models`, { revalidateOnFocus: false, shouldRetryOnError: false })
   const [model, setModel] = React.useState("")
@@ -36,6 +39,15 @@ export function ProviderCard({ provider, onChanged }: { provider: Provider; onCh
       setIsChangingKey(false)
       onChanged()
       void models.mutate()
+    })
+  }
+
+  function saveLimit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const limit = new FormData(event.currentTarget).get("callsPerMinute")
+    void run("save", async () => {
+      await api(`/ai/providers/${provider.id}`, "PATCH", { callsPerMinute: limit ? Number(limit) : null })
+      onChanged()
     })
   }
 
@@ -70,6 +82,20 @@ export function ProviderCard({ provider, onChanged }: { provider: Provider; onCh
           <button disabled={busy !== null} className={primaryButton}>Save key</button>
         </form>
       )}
+
+      <form onSubmit={saveLimit} className="flex flex-col sm:flex-row sm:items-end gap-3 max-w-xl">
+        <div className="flex-1">
+          <Field id={`${id}-limit`} label="Most calls a minute">
+            <input id={`${id}-limit`} name="callsPerMinute" type="number" min={1} max={1000} step={1} defaultValue={provider.callsPerMinute} placeholder="No limit" className={inputClass} />
+          </Field>
+        </div>
+        <button disabled={busy !== null} className={secondaryButton}>Save limit</button>
+      </form>
+      <p className="text-xs text-[#737373]">
+        {provider.callsPerMinute
+          ? `The bots wait ${waitSeconds(provider.callsPerMinute)} seconds between two calls.`
+          : "Free plans often allow only 5 to 30 calls a minute. Your provider's website shows your limit. Enter it here, so the bots keep below it."}
+      </p>
 
       {models.error ? (
         <FormMessage kind="error">{messageOf(models.error)}</FormMessage>

@@ -80,6 +80,11 @@ test("adds an AI provider and tests it", async () => {
   await page.getByLabel("Try a model").fill("stand-in-model")
   await page.getByRole("button", { name: "Test" }).click()
   await expect(page.getByText(/^It works\./)).toBeVisible()
+  await page.getByLabel("Most calls a minute").fill("1000")
+  await page.getByRole("button", { name: "Save limit" }).click()
+  await expect(page.getByText("The bots wait 0.1 seconds between two calls.")).toBeVisible()
+  await page.reload()
+  await expect(page.getByLabel("Most calls a minute")).toHaveValue("1000")
 })
 
 test("runs an AI bot beside its rules-only twin", async () => {
@@ -109,6 +114,10 @@ test("shows the pattern an AI bot stopped at because of its limit", async () => 
   const row = page.getByRole("row").filter({ hasText: "Not asked yet" })
   await expect(row).toContainText("Call limit")
   await expect(row).toContainText("Reached the limit of 1 AI calls")
+  await open("Dashboard")
+  const summary = page.getByRole("region", { name: /^Summary of/ })
+  await expect(summary.getByText(/Limited bot.*Reached the limit of 1 AI calls/)).toBeVisible()
+  await summary.getByRole("link", { name: "Limited bot" }).click()
   await page.getByRole("button", { name: "Allow 100 more AI calls" }).click()
   await expect(page.getByRole("row").filter({ has: page.getByRole("button", { name: /^Limited bot$/ }) })).toContainText("Up to date")
   await expect(page.getByText("Not asked yet")).toBeHidden()
@@ -158,6 +167,21 @@ test("runs a backtest and keeps it", async () => {
   await page.reload()
   await expect(page.getByText("Average result per trade")).toBeVisible()
   await expect(page.getByRole("heading", { name: "Earlier backtests" })).toBeVisible()
+})
+
+test("takes the data to another PC and back", async () => {
+  await open("Settings")
+  const download = page.waitForEvent("download")
+  await page.getByRole("link", { name: "Save my data" }).click()
+  const file = await (await download).path()
+  page.once("dialog", (dialog) => void dialog.accept())
+  await page.getByLabel("Load data from another PC").setInputFiles({ name: "wrong.gz", mimeType: "application/gzip", buffer: Buffer.from("hello") })
+  await expect(page.getByText("This is not a VoltTrade data file")).toBeVisible()
+  page.once("dialog", (dialog) => void dialog.accept())
+  await page.getByLabel("Load data from another PC").setInputFiles(file)
+  await expect(page.getByText(/^Ready to load: 3 bots and 1 journal trade/)).toBeVisible()
+  await page.getByRole("button", { name: "Cancel loading" }).click()
+  await expect(page.getByText(/^Ready to load/)).toBeHidden()
 })
 
 test("logs out only when the backend agrees, and logs in again", async () => {
