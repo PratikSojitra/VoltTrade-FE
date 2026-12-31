@@ -27,6 +27,7 @@ const actions: Record<Decision["action"], { name: string; tone: string }> = {
   RATE_LIMITED: { name: "Rate limit", tone: "text-amber-400" },
   DAILY_CAP_REACHED: { name: "Daily limit", tone: "text-amber-400" },
   CALL_LIMIT_REACHED: { name: "Call limit", tone: "text-amber-400" },
+  WAITING_FOR_ANSWER: { name: "Waiting", tone: "text-amber-400" },
 }
 
 interface AccountDetailProps {
@@ -70,9 +71,10 @@ export function AccountDetail({ account, twin, refresh, onMoreCalls }: AccountDe
         <div>
           <h2 className="text-lg font-bold text-white">{data.name}</h2>
           <p className="text-sm text-[#a3a3a3] mt-1">
-            {data.startDay < data.liveFrom && `Days before ${formatDay(data.liveFrom)} are practice on past prices. `}
+            {data.startDay < data.liveFrom && !(data.brain === "EXTERNAL" && !data.isBlind) && `Days before ${formatDay(data.liveFrom)} are practice on past prices. `}
             {data.brain === "AI" && `${data.callsUsed} of ${data.maxCalls} AI calls used, ${formatNumber(data.choices.tokens)} tokens. `}
-            {data.choices.errors > 0 && `${data.choices.errors} answers could not be used.`}
+            {data.brain === "EXTERNAL" && `An AI chat decides. Its MCP server must run in the mode "${data.isBlind ? "blind" : "open"}". `}
+            {data.choices.errors > 0 && (data.brain === "EXTERNAL" ? `Patterns missed: ${data.choices.errors}.` : `${data.choices.errors} answers could not be used.`)}
           </p>
         </div>
         <Verdict account={data} />
@@ -100,7 +102,7 @@ export function AccountDetail({ account, twin, refresh, onMoreCalls }: AccountDe
             </button>
           ))}
         </div>
-        {shown === "decisions" && <Decisions rows={data.decisions} />}
+        {shown === "decisions" && <Decisions rows={data.decisions} isChat={data.brain === "EXTERNAL"} />}
         {shown === "trades" && <Trades rows={data.trades} />}
         {shown === "training" && data.training && <Training training={data.training} />}
         {shown === "review" && <div className="p-5"><ReviewPanel accountId={data.id} closedTrades={data.closed.trades} /></div>}
@@ -131,7 +133,7 @@ function Verdict({ account }: { account: Detail }) {
   )
 }
 
-function Decisions({ rows }: { rows: Decision[] }) {
+function Decisions({ rows, isChat }: { rows: Decision[]; isChat: boolean }) {
   if (!rows.length) return <StateMessage kind="empty" title="No decisions yet" detail="New patterns appear on most trading days." />
   return (
     <div className="overflow-x-auto custom-scrollbar">
@@ -145,7 +147,7 @@ function Decisions({ rows }: { rows: Decision[] }) {
               <td className={`${td} whitespace-nowrap`}>{formatDay(d.day)}</td>
               <td className={td}><Link href={chartLink(d.symbol, d.caseId.startsWith("STRICT") ? d.caseId : undefined)} className={linkClass}>{d.symbol}</Link><span className="block text-xs text-[#737373] whitespace-nowrap">{formatPattern(d.pattern)}</span></td>
               <td className={td}>
-                <span className={cn("font-bold", actions[d.action].tone)}>{actions[d.action].name}</span>
+                <span className={cn("font-bold", actions[d.action].tone)}>{isChat && d.action === "ERROR" ? "Missed" : actions[d.action].name}</span>
                 {d.outcome && <span className="block text-xs text-[#737373] whitespace-nowrap">{d.outcome}</span>}
               </td>
               <td className={cn(td, "text-[#a3a3a3] min-w-[170px]")}>{d.reason}</td>

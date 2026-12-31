@@ -18,6 +18,9 @@ interface AccountsTableProps {
   onDelete: (account: Account) => void
 }
 
+const brainOf = (a: Account): string =>
+  a.brain === "AI" ? `${a.provider}: ${a.model}` : a.brain === "TRAINED" ? "Trained model" : a.brain === "EXTERNAL" ? `Chat agent, ${a.isBlind ? "blind" : "open"}` : "Rules only"
+
 export const statusOf = (a: Account): string =>
   !a.isActive ? "Paused" : a.isRunning && a.daysLeft > 0 ? `${a.daysLeft} days to go` : a.note ? "Waiting" : a.daysLeft > 0 ? "Queued" : "Up to date"
 
@@ -41,7 +44,7 @@ export function AccountsTable({ accounts, selected, onSelect, onToggle, onDelete
             <tr key={a.id} className={cn("border-b border-[#262626] last:border-0", a.id === selected ? "bg-blue-600/10" : "hover:bg-[#262626]/40")}>
               <td className="px-3 py-4 min-w-[150px]">
                 <button onClick={() => onSelect(a.id)} aria-pressed={a.id === selected} className="text-left text-sm font-bold text-white hover:text-blue-500 transition-colors">{a.name}</button>
-                <p className="text-xs text-[#737373] break-words">{a.brain === "AI" ? `${a.provider}: ${a.model}` : a.brain === "TRAINED" ? "Trained model" : "Rules only"}</p>
+                <p className="text-xs text-[#737373] break-words">{brainOf(a)}</p>
               </td>
               <td className={number}>
                 {formatRupees(a.value)}

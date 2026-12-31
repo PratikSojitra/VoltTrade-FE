@@ -34,13 +34,16 @@ export interface Metrics {
   margin: number
   maxFallR: number
 }
-export type Brain = "RULES" | "TRAINED" | "AI"
-/** Why an AI bot waits at a pattern it has not judged yet. */
-export type BlockedStatus = "ERROR" | "RATE_LIMITED" | "DAILY_CAP_REACHED" | "CALL_LIMIT_REACHED"
+/** EXTERNAL is an AI chat that answers through the MCP server. */
+export type Brain = "RULES" | "TRAINED" | "AI" | "EXTERNAL"
+/** Why a bot waits at a pattern it has not judged yet. */
+export type BlockedStatus = "ERROR" | "RATE_LIMITED" | "DAILY_CAP_REACHED" | "CALL_LIMIT_REACHED" | "WAITING_FOR_ANSWER"
 export interface Account {
   id: number
   name: string
   brain: Brain
+  /** A chat that is told neither the stock nor the day. */
+  isBlind: boolean
   provider: string | null
   model: string | null
   startCash: number
