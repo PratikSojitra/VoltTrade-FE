@@ -15,12 +15,13 @@ import { api, messageOf } from "@/lib/api"
 import type { Account, Status } from "@/lib/types"
 
 const isWorking = (accounts?: Account[]) => accounts?.some((a) => a.isActive && a.daysLeft > 0 && !a.note) ?? false
+const isAskingChat = (accounts?: Account[]) => accounts?.some((a) => a.blockedBy === "WAITING_FOR_ANSWER") ?? false
 
 function BotContent() {
   const router = useRouter()
   const wanted = Number(useSearchParams().get("account"))
   const status = useSWR<Status>("/status")
-  const { data, error, mutate } = useSWR<Account[]>("/bot/accounts", { refreshInterval: (latest?: Account[]) => (isWorking(latest) ? 2000 : 15_000) })
+  const { data, error, mutate } = useSWR<Account[]>("/bot/accounts", { refreshInterval: (latest?: Account[]) => (isWorking(latest) ? 2000 : isAskingChat(latest) ? 5000 : 15_000) })
   const { mutate: mutateAny } = useSWRConfig()
   const [isCreating, setIsCreating] = React.useState(false)
   const [problem, setProblem] = React.useState<string | null>(null)
@@ -29,7 +30,7 @@ function BotContent() {
   const select = (id: number) => router.replace(`/bot?account=${id}`, { scroll: false })
 
   // The details are asked for less often once the bots are done, so fetch them again at every step the list shows.
-  const progress = data?.map((a) => `${a.id}:${a.upTo}:${a.daysLeft}:${a.callsUsed}:${a.isActive}:${a.blockedBy}`).join()
+  const progress = data?.map((a) => `${a.id}:${a.upTo}:${a.daysLeft}:${a.callsUsed}:${a.isActive}:${a.blockedBy}:${a.note}`).join()
   React.useEffect(() => {
     if (progress) void mutateAny((key) => typeof key === "string" && (key.startsWith("/bot/accounts/") || key === "/bot/compare"))
   }, [progress, mutateAny])

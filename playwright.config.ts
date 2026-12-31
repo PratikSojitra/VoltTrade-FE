@@ -1,12 +1,21 @@
-import { mkdtempSync } from "node:fs"
+import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { defineConfig, devices } from "@playwright/test"
 
 const backend = process.env.VOLTTRADE_BE ?? "../VoltTrade-BE"
-// Also set for the workers, which read this file again.
+// Also set for the workers, which read this file again. So only the first reader makes the folder, and deletes it.
+const isFirst = !process.env.VOLTTRADE_E2E_DATA
 const data = (process.env.VOLTTRADE_E2E_DATA ??= mkdtempSync(join(tmpdir(), "volttrade-browser-")))
 const prices = join(data, "sample-prices.json")
+if (isFirst)
+  process.once("exit", () => {
+    try {
+      rmSync(data, { recursive: true, force: true, maxRetries: 10 })
+    } catch {
+      console.warn(`Could not delete ${data}`)
+    }
+  })
 
 /** Runs both parts with made-up prices, a stand-in AI, and a temporary data folder. Your own data and keys are never used. */
 export default defineConfig({
